@@ -19,8 +19,8 @@ class Result:
     min_ms: float = 0.0
     max_ms: float = 0.0
     stdout_bytes: int = 0
-    stdout_text: str = ""
-    stderr_text: str = ""
+    stdout_sample: str = ""
+    stderr_sample: str = ""
     exit_code: int = 0
     timed_out: bool = False
     error: Optional[str] = None
@@ -35,12 +35,22 @@ class Result:
             "min_ms": self.min_ms,
             "max_ms": self.max_ms,
             "stdout_bytes": self.stdout_bytes,
-            "stdout_text": self.stdout_text,
-            "stderr_text": self.stderr_text,
+            "stdout_sample": self.stdout_sample,
+            "stderr_sample": self.stderr_sample,
             "exit_code": self.exit_code,
             "timed_out": self.timed_out,
             "error": self.error,
         }
+
+
+_SAMPLE_MAX_CHARS = 240  # 3 lines × 80 chars
+
+
+def _truncate_for_sample(text: str, max_chars: int = _SAMPLE_MAX_CHARS) -> str:
+    """Return the first `max_chars` characters of `text`, suitable for display."""
+    if len(text) <= max_chars:
+        return text
+    return text[:max_chars] + "…"
 
 
 def _run_once(cmd: str, args: List[str], timeout: float) -> tuple[int, bytes, bytes, bool, Optional[str]]:
@@ -87,13 +97,17 @@ def run_benchmark(
 
     # Warmup
     for _ in range(max(0, warmup)):
-        ec, _, _, timed_out, err = _run_once(cmd, args, timeout)
+        _, _, _, timed_out, err = _run_once(cmd, args, timeout)
         if err is not None:
             result.error = err
             return result
         if timed_out:
-            # Don't time a timed-out warmup.
-            continue
+            # A timed-out warmup means the command can't complete in the
+            # allotted time; record it and stop. Don't proceed to the
+            # timed loop — it would just time out again and waste runs * timeout seconds.
+            result.timed_out = True
+            result.exit_code = 124
+            return result
 
     # Timed runs
     times_ns: List[float] = []
@@ -126,7 +140,7 @@ def run_benchmark(
     result.min_ms = min(result.times_ms) if result.times_ms else 0.0
     result.max_ms = max(result.times_ms) if result.times_ms else 0.0
     result.stdout_bytes = len(stdout)
-    result.stdout_text = stdout.decode("utf-8", errors="replace")
-    result.stderr_text = stderr.decode("utf-8", errors="replace")
+    result.stdout_sample = _truncate_for_sample(stdout.decode("utf-8", errors="replace"))
+    result.stderr_sample = _truncate_for_sample(stderr.decode("utf-8", errors="replace"))
     result.exit_code = exit_code
     return result

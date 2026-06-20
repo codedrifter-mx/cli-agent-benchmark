@@ -63,7 +63,7 @@ def test_run_benchmark_captures_stdout_bytes_and_lines():
         timeout=5.0,
     )
     assert result.stdout_bytes > 0
-    assert "hello" in result.stdout_text
+    assert "hello" in result.stdout_sample
 
 
 def test_run_benchmark_missing_tool_returns_error_result():
@@ -83,8 +83,9 @@ def test_run_benchmark_missing_tool_returns_error_result():
 def test_run_benchmark_uses_baseline_subtraction():
     """If a baseline is provided, mean_ms should be smaller than raw wall time."""
     raw = run_benchmark(cmd="true", args=[], runs=3, warmup=0, timeout=5.0, baseline_ns=0)
+    baseline = measure_baseline_overhead(runs=3, timeout=5.0)
     corrected = run_benchmark(
         cmd="true", args=[], runs=3, warmup=0, timeout=5.0,
-        baseline_ns=raw.mean_ms * 1_000_000,
+        baseline_ns=baseline,
     )
     assert corrected.mean_ms < raw.mean_ms
