@@ -34,9 +34,13 @@ def test_version_grep_handles_multiline_output():
 
 def test_version_ls_handles_nonzero_exit_on_macos():
     # `ls --version` exits non-zero on macOS BSD ls but still writes to stderr.
-    # Our helper should still return a version string in that case.
+    # Our helper should still return a recognizable string (not a file name).
     v = version("ls")
     assert v is not None
+    assert "ls" in v.lower(), f"expected 'ls' in version string, got: {v!r}"
+    # Should not be the name of a real file in cwd (which is the old bug).
+    from pathlib import Path
+    assert not (Path.cwd() / v).exists(), f"version returned a file name: {v!r}"
 
 
 def test_host_info_has_os_and_arch():

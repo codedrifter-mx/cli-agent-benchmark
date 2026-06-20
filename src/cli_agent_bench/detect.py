@@ -11,7 +11,6 @@ from typing import Optional
 # Tools that don't accept `--version` (or do something weird with it).
 # Maps tool name -> list of CLI args to ask for its version, in preference order.
 _VERSION_FLAGS: dict[str, list[list[str]]] = {
-    "ls": [["-v"]],                            # macOS BSD ls writes to stderr, exits 1
     "awk": [["-W", "version"], ["--version"]], # Some awks differ
 }
 
