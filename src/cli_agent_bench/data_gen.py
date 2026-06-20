@@ -1,7 +1,6 @@
 """Generate a synthetic test corpus in a temp directory."""
 
-from __future__ import annotations
-
+import json
 import random
 import string
 from dataclasses import dataclass
@@ -65,7 +64,6 @@ def _build_logs(root: Path, rng: random.Random, line_count: int = 10_000) -> Non
 
 
 def _build_json(path: Path, rng: random.Random, target_bytes: int = 500_000) -> None:
-    import json
     rows = []
     bytes_so_far = 2  # for the brackets
     i = 0
