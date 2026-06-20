@@ -1,4 +1,4 @@
-"""The benchmark registry: 12 classic-vs-modern pairs + 4 solo benchmarks."""
+"""The benchmark registry: 10 classic-vs-modern pairs + 4 solo benchmarks."""
 
 from __future__ import annotations
 
@@ -16,22 +16,25 @@ class Benchmark:
     description: str    # one-line explanation shown in --list
 
 
-# Placeholders substituted from Corpus paths before running.
-_PLACEHOLDERS = {"{tree}", "{big_txt}", "{logs}", "{json}", "{sort_in}"}
-
-
-def _b(category: str, role: str, tool: str, args: List[str], description: str) -> Benchmark:
+def _b(
+    category: str,
+    role: str,
+    tool: str,
+    args: List[str],
+    description: str,
+    cmd: Optional[str] = None,
+) -> Benchmark:
     return Benchmark(
         category=category,
         role=role,
         tool=tool,
-        cmd=tool,
+        cmd=cmd if cmd is not None else tool,
         args=list(args),
         description=description,
     )
 
 
-# The 12 default pairs.
+# The 10 default pairs.
 REGISTRY: List[Benchmark] = [
     # 1. listing
     _b("listing", "classic", "ls",  ["-laR", "{tree}"],   "Recursive directory listing"),
@@ -44,7 +47,7 @@ REGISTRY: List[Benchmark] = [
     _b("search", "modern",  "rg",   ["-n", "ERROR", "{logs}"],        "Recursive text search with ripgrep"),
     # 4. find
     _b("find", "classic", "find", ["{tree}", "-name", "*.txt"],       "Find files by name"),
-    _b("find", "modern",  "fd",   ["\\.txt$", "{tree}"],              "Find files by name with fd"),
+    _b("find", "modern",  "fd",   ["*.txt", "{tree}"],                "Find files by name with fd (glob)"),
     # 5. disk-usage
     _b("disk-usage", "classic", "du",   ["-sh", "{tree}"],            "Summarize directory sizes"),
     _b("disk-usage", "modern",  "dust", ["{tree}"],                   "Summarize directory sizes with dust"),
@@ -55,20 +58,14 @@ REGISTRY: List[Benchmark] = [
     _b("processes", "classic", "ps",    ["aux"],                      "List all processes"),
     _b("processes", "modern",  "procs", [],                            "List all processes with procs"),
     # 8. json
-    _b("json", "classic", "cat+jq", ["sh", "-c", "cat {json} | jq '.[].name'"], "Parse JSON with cat + jq"),
+    _b("json", "classic", "cat+jq", ["-c", "cat {json} | jq '.[].name'"], "Parse JSON with cat + jq", cmd="sh"),
     _b("json", "modern",  "jq",     ["-r", ".[].name", "{json}"],             "Parse JSON with jq alone"),
     # 9. sort
     _b("sort", "classic", "sort", ["{sort_in}"],                       "Sort a 100MB file"),
-    _b("sort", "modern",  "sort", ["--parallel=4", "{sort_in}"],       "Sort a 100MB file with --parallel=4"),
-    # 10. top
-    _b("top", "classic", "top",  ["-bn1", "-l", "1"],                  "Process snapshot (one iteration)"),
-    _b("top", "modern",  "btop", ["-bn1"],                              "Process snapshot with btop"),
-    # 11. http
+    _b("sort", "modern",  "sort", ["-S", "256M", "{sort_in}"],         "Sort a 100MB file with 256M buffer"),
+    # 10. http
     _b("http", "classic", "curl", ["-s", "https://example.com"],       "Fetch a small URL"),
     _b("http", "modern",  "xh",   ["https://example.com"],             "Fetch a small URL with xh"),
-    # 12. tree
-    _b("tree", "classic", "tree", ["{tree}"],                          "Render a directory tree"),
-    _b("tree", "modern",  "broot", ["{tree}"],                          "Render a directory tree with broot"),
     # Solo benchmarks (no modern replacement).
     _b("solo", "solo", "awk",   ["'{print $1}'", "{logs}"],            "awk column projection"),
     _b("solo", "solo", "sed",   ["-n", "'s/INFO/INFORMATION/p'", "{logs}"], "sed in-place substitution"),

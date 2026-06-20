@@ -1,5 +1,3 @@
-import pytest
-
 from cli_agent_bench.benchmarks import (
     Benchmark,
     REGISTRY,
@@ -74,3 +72,32 @@ def test_unique_tools_lists_each_tool_once():
 def test_category_for_benchmark_returns_string():
     b = REGISTRY[0]
     assert category_for_benchmark(b) == b.category
+
+
+def test_substitute_args_replaces_placeholders():
+    from types import SimpleNamespace
+    from pathlib import Path
+    from cli_agent_bench.benchmarks import substitute_args
+    corpus = SimpleNamespace(
+        tree_dir=Path("/tmp/t"),
+        big_txt=Path("/tmp/b.txt"),
+        logs_dir=Path("/tmp/l"),
+        json_file=Path("/tmp/j.json"),
+        sort_in=Path("/tmp/s.txt"),
+    )
+    out = substitute_args(["{tree}", "literal", "{big_txt}", "{logs}", "{json}", "{sort_in}"], corpus)
+    assert out == ["/tmp/t", "literal", "/tmp/b.txt", "/tmp/l", "/tmp/j.json", "/tmp/s.txt"]
+
+
+def test_substitute_args_no_placeholders_passthrough():
+    from types import SimpleNamespace
+    from pathlib import Path
+    from cli_agent_bench.benchmarks import substitute_args
+    corpus = SimpleNamespace(
+        tree_dir=Path("/tmp/t"),
+        big_txt=Path("/tmp/b.txt"),
+        logs_dir=Path("/tmp/l"),
+        json_file=Path("/tmp/j.json"),
+        sort_in=Path("/tmp/s.txt"),
+    )
+    assert substitute_args(["a", "b", "c"], corpus) == ["a", "b", "c"]
