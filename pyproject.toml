@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "cli-agent-bench"
 version = "0.1.0"
 description = "Benchmark classic POSIX utilities against their modern replacements."
+readme = "README.md"
 requires-python = ">=3.8"
 license = { text = "MIT" }
 authors = [{ name = "cli-agent-bench contributors" }]

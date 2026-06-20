@@ -1,0 +1,106 @@
+# cli-agent-bench
+
+Benchmark classic POSIX utilities (`grep`, `cat`, `ls`, `find`, …) against their modern replacements (`rg`, `bat`, `eza`, `fd`, …).
+
+Cross-platform: macOS and Linux. Runs anywhere with Python 3.8+. No agentic CLI required.
+
+## Why?
+
+Modern agentic CLIs (opencode, Claude Code, Codex, Pi) all shell out to the same small set of POSIX utilities. This tool benchmarks them — both the classics and their modern replacements — so you can see at a glance which tools are present, how fast they run, and how much output they produce.
+
+## Install
+
+```bash
+# Run from a clone, no install needed:
+python3 -m cli_agent_bench
+
+# Or install editable and get a `bench` command:
+pip install -e .
+bench
+```
+
+Optional, for prettier tables and real tokenization:
+
+```bash
+pip install -e ".[full]"
+```
+
+## Usage
+
+```bash
+bench                              # run all 10 pairs + 4 solo benchmarks
+bench --only listing,search        # filter by category
+bench --only rg                    # filter by tool name
+bench --only solo                  # the awk / sed / xargs / wc solo benchmarks
+bench --runs 10                    # 10 timed runs per command (default 5)
+bench --warmup 2                   # 2 warmup runs discarded (default 1)
+bench --timeout 60                 # per-command timeout in seconds (default 30)
+bench --no-color                   # disable ANSI colors (CI mode)
+bench --json results.json          # also dump machine-readable JSON
+bench --check                      # just print which tools are installed
+bench --list                       # print the benchmark registry
+```
+
+## What it measures
+
+For every command:
+
+- **Latency** — mean, stddev, min, max over N runs (default 5). Subprocess startup overhead is subtracted.
+- **Output size** — bytes, lines, words.
+- **Token count** — word count by default; real GPT-4-style tokens if `tiktoken` is installed.
+- **Version** — captured once per tool.
+- **Exit code** — including non-zero exits from tools like `grep` that signal "no match" that way.
+- **Output sample** — first ~240 characters (truncated for display).
+
+Missing tools are skipped, not fatal. The exit code is `1` only if zero benchmarks ran.
+
+## Default benchmark set
+
+| Category   | Classic           | Modern             |
+|------------|-------------------|--------------------|
+| listing    | `ls -laR`         | `eza -laR --tree`  |
+| view       | `cat`             | `bat`              |
+| search     | `grep -r`         | `rg`               |
+| find       | `find`            | `fd`               |
+| disk-usage | `du -sh`          | `dust`             |
+| disk-free  | `df -h`           | `duf`              |
+| processes  | `ps aux`          | `procs`            |
+| json       | `cat` + `jq`      | `jq` (alone)       |
+| sort       | `sort`            | `sort -S 256M`     |
+| http       | `curl`            | `xh`               |
+| solo       | `awk`, `sed`, `xargs`, `wc` | (no modern replacement) |
+
+Pairs involving interactive TUI tools (`btop`, `broot`) are not included because they can't be benchmarked headlessly.
+
+## Reproducing results
+
+```bash
+git clone https://github.com/your-org/cli-agent-benchmark
+cd cli-agent-benchmark
+pip install -e ".[full]"
+bench --runs 5
+```
+
+For best results, install the modern replacements so the comparison is meaningful:
+
+```bash
+# macOS
+brew install ripgrep fd bat eza dust duf procs xh
+
+# Debian / Ubuntu
+apt install ripgrep fd-find bat xh
+# (others: see the install hints printed by `bench --check`)
+```
+
+## Development
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+CI runs on macOS and Ubuntu across Python 3.9, 3.11, and 3.13.
+
+## License
+
+MIT.
