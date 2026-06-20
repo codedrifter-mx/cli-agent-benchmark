@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
-import tempfile
 from pathlib import Path
 from typing import List, Optional
 
@@ -57,8 +55,70 @@ def _print_header(args: argparse.Namespace) -> None:
     print()
 
 
-def _print_benchmark_header(b) -> None:
-    print(f"  → {b.category}/{b.role}/{b.tool}  ({b.description})")
+def _run_all_benchmarks(
+    selected: list,
+    runs: int,
+    warmup: int,
+    timeout: float,
+    family: str,
+) -> tuple[list, list]:
+    """Generate corpus, measure baseline, run each selected benchmark.
+
+    Returns (rows, skipped) where rows is a list of (category, role, tool, Result)
+    tuples and skipped is a list of (benchmark, install_hint) tuples.
+    """
+    import tempfile
+    rows: list = []
+    skipped: list = []
+    unique = {b.tool if b.tool != "cat+jq" else "jq" for b in selected}
+    tool_paths = {t: which(t) for t in unique}
+    with tempfile.TemporaryDirectory(prefix="cli-agent-bench-") as tmpdir:
+        print("Generating synthetic test data...")
+        corpus = generate_all(Path(tmpdir))
+        print(f"  corpus root: {corpus.root}")
+        print()
+        print("Measuring subprocess baseline overhead...")
+        baseline_ns = measure_baseline_overhead(runs=3, timeout=5.0)
+        print(f"  baseline: {baseline_ns / 1_000_000:.2f} ms")
+        print()
+        for b in selected:
+            actual_tool = "jq" if b.tool == "cat+jq" else b.tool
+            if tool_paths.get(actual_tool) is None:
+                hint = missing_install_hint(actual_tool, family)
+                note = f" (install: {hint})" if hint else ""
+                print(f"  ✗ {b.tool}: not found{note}")
+                skipped.append((b, hint))
+                continue
+            print(f"  → {b.category}/{b.role}/{b.tool}  ({b.description})")
+            result = run_benchmark(
+                cmd=b.cmd,
+                args=substitute_args(b.args, corpus),
+                runs=runs,
+                warmup=warmup,
+                timeout=timeout,
+                baseline_ns=baseline_ns,
+            )
+            rows.append((b.category, b.role, b.tool, result))
+    return rows, skipped
+
+
+def _write_json_results(rows: list, json_path: str) -> None:
+    """Write benchmark rows to a JSON file at `json_path`."""
+    import json
+    Path(json_path).write_text(
+        json.dumps(
+            [
+                {
+                    "category": cat,
+                    "role": role,
+                    "tool": tool,
+                    "result": result.to_dict(),
+                }
+                for cat, role, tool, result in rows
+            ],
+            indent=2,
+        )
+    )
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -89,44 +149,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     _print_header(args)
     use_color = not args.no_color and sys.stdout.isatty()
 
-    # Generate corpus.
-    print("Generating synthetic test data...")
-    tmpdir = tempfile.mkdtemp(prefix="cli-agent-bench-")
-    corpus = generate_all(Path(tmpdir))
-    print(f"  corpus root: {corpus.root}")
-    print()
-
-    # Measure baseline overhead.
-    print("Measuring subprocess baseline overhead...")
-    baseline_ns = measure_baseline_overhead(runs=3, timeout=5.0)
-    print(f"  baseline: {baseline_ns / 1_000_000:.2f} ms")
-    print()
-
-    # Run each benchmark, skipping tools that aren't installed.
-    rows: list = []
-    skipped: list = []
     family = detect_os_family()
-    for b in selected:
-        # The `cat+jq` entry's tool is "cat+jq" but the actual required tool
-        # is jq. The runner uses b.cmd which is "sh" for this entry, so we
-        # need to check that jq is present.
-        actual_tool = "jq" if b.tool == "cat+jq" else b.tool
-        if which(actual_tool) is None:
-            hint = missing_install_hint(actual_tool, family)
-            note = f" (install: {hint})" if hint else ""
-            print(f"  ✗ {b.tool}: not found{note}")
-            skipped.append((b, hint))
-            continue
-        _print_benchmark_header(b)
-        result = run_benchmark(
-            cmd=b.cmd,
-            args=substitute_args(b.args, corpus),
-            runs=args.runs,
-            warmup=args.warmup,
-            timeout=args.timeout,
-            baseline_ns=baseline_ns,
-        )
-        rows.append((b.category, b.role, b.tool, result))
+    rows, skipped = _run_all_benchmarks(
+        selected=selected,
+        runs=args.runs,
+        warmup=args.warmup,
+        timeout=args.timeout,
+        family=family,
+    )
 
     print()
     print(render_table(rows, use_color=use_color))
@@ -139,22 +169,8 @@ def main(argv: Optional[List[str]] = None) -> int:
                 print(f"  {b.tool}: {hint}")
 
     if args.json_path:
-        json_path = Path(args.json_path)
-        json_path.write_text(
-            json.dumps(
-                [
-                    {
-                        "category": cat,
-                        "role": role,
-                        "tool": tool,
-                        "result": result.to_dict(),
-                    }
-                    for cat, role, tool, result in rows
-                ],
-                indent=2,
-            )
-        )
-        print(f"\nJSON written to {json_path}")
+        _write_json_results(rows, args.json_path)
+        print(f"\nJSON written to {args.json_path}")
 
     if not rows:
         return 1
