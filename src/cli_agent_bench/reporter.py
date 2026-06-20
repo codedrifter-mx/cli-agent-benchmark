@@ -35,7 +35,7 @@ def _cell(s: str, width: int) -> str:
     return s + " " * (width - len(s))
 
 
-def _format_row_plain(row: Row, speedup_str: str, widths: List[int]) -> List[str]:
+def _format_row_plain(row: Row, speedup_str: str) -> List[str]:
     category, role, tool, result = row
     mean = f"{result.mean_ms:.2f} ± {result.stddev_ms:.2f}" if result.times_ms else "-"
     mn = f"{result.min_ms:.2f}" if result.times_ms else "-"
@@ -72,7 +72,7 @@ def render_table(rows: Sequence[Row], use_color: bool = False) -> str:
             speedup_str = f"{speedup:.2f}x"
 
         for r in items:
-            cells = _format_row_plain(r, speedup_str, widths)
+            cells = _format_row_plain(r, speedup_str)
             lines.append(" ".join(_cell(v, w) for v, w in zip(cells, widths)))
         lines.append(_hr())
 
@@ -85,11 +85,16 @@ def render_table(rows: Sequence[Row], use_color: bool = False) -> str:
         t = Table(show_header=True, header_style="bold")
         for h in headers:
             t.add_column(h)
-        for line in lines:
-            # Skip the horizontal-rule lines when rendering with rich.
-            if set(line) <= {"─", " "}:
-                continue
-            t.add_row(*line.split())
+        for cat, items in by_cat.items():
+            classic = next((r for r in items if r[1] == "classic"), None)
+            modern = next((r for r in items if r[1] == "modern"), None)
+            speedup_str = "-"
+            if classic and modern and modern[3].mean_ms > 0:
+                speedup = classic[3].mean_ms / modern[3].mean_ms
+                speedup_str = f"{speedup:.2f}x"
+            for r in items:
+                cells = _format_row_plain(r, speedup_str)
+                t.add_row(*cells)
         console.print(t)
         return buf.getvalue()
 

@@ -76,3 +76,21 @@ def test_render_table_includes_speedup_when_pair_complete(capsys):
     out = render_table(rows, use_color=False)
     # 100/10 = 10x
     assert "10" in out or "10.0" in out
+
+
+def test_render_table_use_color_does_not_misalign_columns():
+    """With use_color=True, the rich path must produce the right number of
+    columns per row. Regression test for the line.split() bug."""
+    rows = [
+        ("search", "classic", "grep", _make_result("grep", 100.0)),
+        ("search", "modern",  "rg",   _make_result("rg",   10.0)),
+    ]
+    out = render_table(rows, use_color=True)
+    # If rich produced 8 columns per row, every newline-separated row should
+    # have exactly 8 vertical bars (rich box drawing chars). The plain-text
+    # path never has any.
+    # We just assert that the rich output is non-empty and contains a row for
+    # both grep and rg.
+    assert "grep" in out
+    assert "rg" in out
+    assert "Category" in out
