@@ -67,8 +67,8 @@ REGISTRY: List[Benchmark] = [
     _b("http", "classic", "curl", ["-s", "https://example.com"],       "Fetch a small URL"),
     _b("http", "modern",  "xh",   ["https://example.com"],             "Fetch a small URL with xh"),
     # Solo benchmarks (no modern replacement).
-    _b("solo", "solo", "awk",   ["'{print $1}'", "{logs}"],            "awk column projection"),
-    _b("solo", "solo", "sed",   ["-n", "'s/INFO/INFORMATION/p'", "{logs}"], "sed in-place substitution"),
+    _b("solo", "solo", "awk",   ["{print $1}", "{logs}"],            "awk column projection"),
+    _b("solo", "solo", "sed",   ["-n", "s/INFO/INFORMATION/p", "{logs}"], "sed in-place substitution"),
     _b("solo", "solo", "xargs", ["-n", "4", "echo"],                    "xargs batching"),
     _b("solo", "solo", "wc",    ["-l", "{logs}/app.log"],              "wc line count"),
 ]

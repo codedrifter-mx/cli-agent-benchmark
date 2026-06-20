@@ -43,14 +43,17 @@ bench --list                       # print the benchmark registry
 
 ## What it measures
 
-For every command:
+For every command, the table shows:
 
 - **Latency** — mean, stddev, min, max over N runs (default 5). Subprocess startup overhead is subtracted.
-- **Output size** — bytes, lines, words.
-- **Token count** — word count by default; real GPT-4-style tokens if `tiktoken` is installed.
-- **Version** — captured once per tool.
+- **Output size** — bytes of stdout.
+- **Speedup** — `classic.mean / modern.mean` for each pair (only when both are present).
+
+Additional data captured per command (not in the main table, available via `--json`):
+
 - **Exit code** — including non-zero exits from tools like `grep` that signal "no match" that way.
-- **Output sample** — first ~240 characters (truncated for display).
+- **Output sample** — first ~240 characters of stdout.
+- **Tool version** — printed by `--check` (not per-benchmark).
 
 Missing tools are skipped, not fatal. The exit code is `1` only if zero benchmarks ran.
 

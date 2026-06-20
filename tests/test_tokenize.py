@@ -4,9 +4,10 @@ from cli_agent_bench.tokenize import count_tokens, has_tiktoken
 
 
 def test_count_tokens_heuristic_known_string():
-    assert count_tokens("hello world") == 2
-    assert count_tokens("") == 0
-    assert count_tokens("  multiple   spaces  collapse?  ") == 3
+    # Explicitly request the heuristic (don't use tiktoken even if installed).
+    assert count_tokens("hello world", prefer_tiktoken=False) == 2
+    assert count_tokens("", prefer_tiktoken=False) == 0
+    assert count_tokens("  multiple   spaces  collapse?  ", prefer_tiktoken=False) == 3
 
 
 def test_has_tiktoken_is_bool():
