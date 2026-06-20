@@ -5,12 +5,14 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Optional
 
-_TIKTOKEN_ENCODING: Optional[object] = None
 _TIKTOKEN_AVAILABLE: Optional[bool] = None
 
 
 def has_tiktoken() -> bool:
-    """Return True if tiktoken can be imported and a cl100k_base encoder is available."""
+    """Return True if tiktoken can be imported. The cl100k_base encoder is
+    fetched lazily on first use via _get_encoding(); if that fails the caller
+    will see an exception.
+    """
     global _TIKTOKEN_AVAILABLE
     if _TIKTOKEN_AVAILABLE is None:
         try:

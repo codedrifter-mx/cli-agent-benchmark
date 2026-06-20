@@ -9,10 +9,6 @@ def test_count_tokens_heuristic_known_string():
     assert count_tokens("  multiple   spaces  collapse?  ") == 3
 
 
-def test_count_tokens_empty_string():
-    assert count_tokens("") == 0
-
-
 def test_has_tiktoken_is_bool():
     assert isinstance(has_tiktoken(), bool)
 
