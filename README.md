@@ -10,19 +10,38 @@ Modern agentic CLIs (opencode, Claude Code, Codex, Pi) all shell out to the same
 
 ## Install
 
-```bash
-# Run from a clone, no install needed:
-python3 -m cli_agent_bench
+The recommended way (works on macOS and Linux, no Python knowledge required):
 
-# Or install editable and get a `bench` command:
-pip install -e .
+```bash
+curl -fsSL alfredoflores.dev/bench | sh
 bench
 ```
 
-Optional, for prettier tables and real tokenization:
+The script bootstraps [uv](https://github.com/astral-sh/uv) (if needed), then installs `cli-agent-bench` into an isolated environment and adds `bench` to your `~/.local/bin`. If `~/.local/bin` is not on your PATH, follow the on-screen instructions.
+
+If you already have Python and want to install from a clone:
 
 ```bash
-pip install -e ".[full]"
+git clone https://github.com/codedrifter-mx/cli-agent-benchmark
+cd cli-agent-benchmark
+python3 -m venv .venv
+.venv/bin/pip install -e ".[full]"   # adds rich + tiktoken
+.venv/bin/bench
+```
+
+If you already have `uv` or `pipx` and prefer them:
+
+```bash
+uv tool install "git+https://github.com/codedrifter-mx/cli-agent-benchmark@v0.2.0"
+# or
+pipx install "git+https://github.com/codedrifter-mx/cli-agent-benchmark@v0.2.0"
+```
+
+## Update / Uninstall
+
+```bash
+bench update     # upgrade to the latest version
+bench uninstall  # remove the tool entirely
 ```
 
 ## Usage
@@ -82,6 +101,7 @@ git clone https://github.com/your-org/cli-agent-benchmark
 cd cli-agent-benchmark
 pip install -e ".[full]"
 bench --runs 5
+bench update   # upgrade to a newer version
 ```
 
 For best results, install the modern replacements so the comparison is meaningful:

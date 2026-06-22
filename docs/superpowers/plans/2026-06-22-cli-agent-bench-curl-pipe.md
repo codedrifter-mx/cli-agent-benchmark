@@ -307,7 +307,7 @@ cd /Users/codedrifter/projects/cli-agent-benchmark && git add src/cli_agent_benc
 
 ---
 
-## Task 3: Update `pyproject.toml` metadata
+## Task 3: Update `pyproject.toml` metadata and create the v0.2.0 tag
 
 **Files:**
 - Modify: `pyproject.toml`
@@ -375,9 +375,17 @@ cd /Users/codedrifter/projects/cli-agent-benchmark && python3 -m venv .venv-meta
 
 Expected: `Successfully installed cli-agent-bench-0.2.0`.
 
-- [ ] **Step 4: Create and push the v0.2.0 git tag**
+- [ ] **Step 4: Commit the pyproject change**
 
-The install script (`install/bench`) is pinned to `git+...@v0.2.0`. For end users to be able to `curl -fsSL alfredoflores.dev/bench | sh` and have `uv tool install` succeed, the `v0.2.0` tag must exist on the remote. pyproject is now at 0.2.0 (from Step 1), so the install script and pyproject are consistent. Create the annotated tag and push it:
+```bash
+cd /Users/codedrifter/projects/cli-agent-benchmark && git add pyproject.toml && git commit -m "chore: bump to 0.2.0, add author/keywords/classifiers"
+```
+
+(The commit must happen BEFORE the tag, because `git tag` always points to the current HEAD. Tagging before committing would tag the parent commit, which still has `version = "0.1.0"`. `uv tool install git+...@v0.2.0` would then install `cli-agent-bench-0.1.0` — a silent breakage that's only caught at end-to-end test time.)
+
+- [ ] **Step 5: Create and push the v0.2.0 git tag**
+
+The install script (`install/bench`) is pinned to `git+...@v0.2.0`. For end users to be able to `curl -fsSL alfredoflores.dev/bench | sh` and have `uv tool install` succeed, the `v0.2.0` tag must exist on the remote. pyproject is now at 0.2.0 (from Step 1, committed in Step 4), so the install script and pyproject are consistent. Create the annotated tag and push it:
 
 ```bash
 cd /Users/codedrifter/projects/cli-agent-benchmark
@@ -389,13 +397,9 @@ Expected: tag pushed; verify with `git ls-remote --tags origin | grep v0.2.0`. Y
 
 **Why annotated (`-a`) over lightweight:** annotated tags are stored as full objects in Git with a tagger name, email, date, and message. Force-pushes are visible in the reflog. Lightweight tags are just pointers; force-pushes are silent. The cost of `-a` is zero for our use case.
 
-- [ ] **Step 5: Commit**
+**Release-process gotcha (learned the hard way in v0.2.0):** any fix commits made AFTER the tag is pushed will not be in the tagged source. If you discover a bug after tagging, you must either (a) re-tag the latest commit (`git tag -d v0.2.0 && git push origin :refs/tags/v0.2.0 && git tag v0.2.0 && git push origin v0.2.0`), or (b) cut a v0.2.1. For v0.2.0, we re-tagged at HEAD after the `__version__` fix landed.
 
-```bash
-cd /Users/codedrifter/projects/cli-agent-benchmark && git add pyproject.toml && git commit -m "chore: bump to 0.2.0, add author/keywords/classifiers"
-```
-
-(Note: the tag itself is not a commit, so the `git commit` in Step 5 doesn't include the tag. The tag was created in Step 4 on top of the pyproject change.)
+**Verification:** After Step 5, the v0.2.0 tag should point to a commit that contains: the install script, the C1 fix, the subcommands, the test reordering, the pyproject bump, AND any post-bump fixes. Verify with `git show v0.2.0 --stat` and confirm the latest commit is in the tag's ancestry.
 
 ---
 
@@ -634,3 +638,7 @@ If anything came up during verification that needs a code change (e.g., a typo i
 - The pyproject.toml change is shown verbatim.
 
 Plan is unambiguous. Ready to execute.
+
+**Known issues fixed during execution (post-execution review):**
+
+- **Task 3 step ordering bug (FIXED in this revision):** the original plan had Step 4 (create/push the `v0.2.0` tag) BEFORE Step 5 (commit the pyproject change). This is wrong: `git tag` always points to the current HEAD, so tagging before committing tags the parent commit (still on `version = "0.1.0"`), and `uv tool install git+...@v0.2.0` would silently install `cli-agent-bench-0.1.0`. The current implementer caught this and did the steps in the correct order (commit → tag → push), but the plan itself was wrong. Task 3 has been reordered to: bump version → verify TOML → verify install → commit → tag → push. The release-process gotcha (fix commits after tagging are not in the tagged source) is now captured inline in Task 3 Step 5.
