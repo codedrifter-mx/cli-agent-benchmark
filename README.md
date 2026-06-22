@@ -44,6 +44,24 @@ bench update     # upgrade to the latest version
 bench uninstall  # remove the tool entirely
 ```
 
+## Try without installing
+
+If you just want to try `bench` once without installing anything:
+
+```bash
+curl -fsSL alfredoflores.dev/bench | sh -s -- --check
+```
+
+The `sh -s --` flags tell `sh` to read the script from stdin and pass everything after `--` as arguments. The script detects the args and runs `uvx` ephemerally — no install, no `~/.local/bin` changes, no leftovers. The exit code is the bench command's exit code, so this works in scripts and CI:
+
+```bash
+# Use bench ephemerally in a script
+if ! curl -fsSL alfredoflores.dev/bench | sh -s -- --only view --runs 1; then
+    echo "bench failed"
+    exit 1
+fi
+```
+
 ## Usage
 
 ```bash
