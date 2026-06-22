@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import List, Optional
@@ -27,6 +29,11 @@ from cli_agent_bench.runner import measure_baseline_overhead, run_benchmark
 from cli_agent_bench.tokenize import has_tiktoken
 
 
+_INSTALL_URL = (
+    "git+https://github.com/codedrifter-mx/cli-agent-benchmark@v0.2.0"
+)
+
+
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="bench",
@@ -41,6 +48,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--check", action="store_true", help="Detect installed tools and exit.")
     p.add_argument("--list", action="store_true", help="Print the benchmark registry and exit.")
     p.add_argument("--version", action="store_true", help="Show bench version and exit.")
+    sub = p.add_subparsers(dest="command", required=False)
+    sub.add_parser("update").set_defaults(func=_cmd_update)
+    sub.add_parser("uninstall").set_defaults(func=_cmd_uninstall)
     return p
 
 
@@ -121,9 +131,37 @@ def _write_json_results(rows: list, json_path: str) -> None:
     )
 
 
+def _cmd_update(_args) -> int:
+    """Re-run `uv tool install --upgrade` to pick up the latest pinned version."""
+    if shutil.which("uv") is None:
+        print("error: uv not found on PATH. Re-run the installer:", file=sys.stderr)
+        print("  curl -fsSL alfredoflores.dev/bench | sh", file=sys.stderr)
+        return 1
+    print("upgrading cli-agent-bench...")
+    subprocess.run(
+        ["uv", "tool", "install", "--upgrade", "--quiet", _INSTALL_URL],
+        check=True,
+    )
+    print("ok.")
+    return 0
+
+
+def _cmd_uninstall(_args) -> int:
+    """Remove the tool's venv and the bench symlink."""
+    if shutil.which("uv") is None:
+        print("error: uv not found on PATH.", file=sys.stderr)
+        return 1
+    subprocess.run(["uv", "tool", "uninstall", "cli-agent-bench"], check=True)
+    print("ok.")
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
+
+    if getattr(args, "command", None) is not None:
+        return args.func(args)
 
     if args.version:
         print(f"bench {__version__}")
