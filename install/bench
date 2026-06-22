@@ -1,0 +1,50 @@
+#!/bin/sh
+# install script for cli-agent-bench
+# (https://github.com/codedrifter-mx/cli-agent-benchmark)
+#
+# Usage: curl -fsSL alfredoflores.dev/bench | sh
+#
+# This script:
+#   1. Ensures curl is available
+#   2. Bootstraps uv (https://github.com/astral-sh/uv) if missing
+#   3. Runs `uv tool install` from a pinned git tag
+#   4. Verifies the bench command is callable
+
+set -eu
+
+# Bump this when you cut a new release. Must match pyproject.toml.
+VERSION="v0.2.0"
+URL="git+https://github.com/codedrifter-mx/cli-agent-benchmark@${VERSION}"
+
+say()  { printf '%s\n' "$*" >&2; }
+fail() { printf 'error: %s\n' "$*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || fail "missing required command: $1"; }
+
+# 1. Ensure curl is available.
+need curl
+
+# 2. Ensure uv is available.
+if ! command -v uv >/dev/null 2>&1; then
+    say "==> installing uv (one-time bootstrap)..."
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+    # uv's installer drops an env file at ~/.local/bin/env; source it for this run.
+    # shellcheck disable=SC1091
+    . "${HOME}/.local/bin/env" 2>/dev/null || \
+        export PATH="${HOME}/.local/bin:${PATH}"
+    need uv
+fi
+
+# 3. Install the tool.
+say "==> installing cli-agent-bench (${VERSION})..."
+uv tool install --quiet "${URL}"
+
+# 4. Verify and report.
+if command -v bench >/dev/null 2>&1; then
+    say "==> done. Run 'bench' to start, or 'bench --help' for options."
+else
+    say ""
+    say "==> installed, but ~/.local/bin is not on your PATH."
+    say "    Add this to your shell rc and start a new shell:"
+    say "      export PATH=\"\$HOME/.local/bin:\$PATH\""
+    say "    Or run: uv tool update-shell"
+fi
