@@ -4,12 +4,27 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cli-agent-bench"
-version = "0.1.0"
+version = "0.2.0"
 description = "Benchmark classic POSIX utilities against their modern replacements."
 readme = "README.md"
-requires-python = ">=3.8"
 license = { text = "MIT" }
-authors = [{ name = "cli-agent-bench contributors" }]
+requires-python = ">=3.8"
+authors = [
+  { name = "Alfredo Flores Garcia", email = "hello@alfredoflores.dev" },
+]
+keywords = ["benchmark", "cli", "posix", "ripgrep", "bat", "eza", "fd"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: MacOS",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: System :: Benchmark",
+  "Topic :: Utilities",
+]
 dependencies = []
 
 [project.optional-dependencies]
