@@ -375,11 +375,27 @@ cd /Users/codedrifter/projects/cli-agent-benchmark && python3 -m venv .venv-meta
 
 Expected: `Successfully installed cli-agent-bench-0.2.0`.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: Create and push the v0.2.0 git tag**
+
+The install script (`install/bench`) is pinned to `git+...@v0.2.0`. For end users to be able to `curl -fsSL alfredoflores.dev/bench | sh` and have `uv tool install` succeed, the `v0.2.0` tag must exist on the remote. pyproject is now at 0.2.0 (from Step 1), so the install script and pyproject are consistent. Create the annotated tag and push it:
+
+```bash
+cd /Users/codedrifter/projects/cli-agent-benchmark
+git tag -a v0.2.0 -m "v0.2.0: curl-pipe install phase"
+git push origin v0.2.0
+```
+
+Expected: tag pushed; verify with `git ls-remote --tags origin | grep v0.2.0`. You should see `refs/tags/v0.2.0` and `refs/tags/v0.2.0^{}` (the dereferenced commit).
+
+**Why annotated (`-a`) over lightweight:** annotated tags are stored as full objects in Git with a tagger name, email, date, and message. Force-pushes are visible in the reflog. Lightweight tags are just pointers; force-pushes are silent. The cost of `-a` is zero for our use case.
+
+- [ ] **Step 5: Commit**
 
 ```bash
 cd /Users/codedrifter/projects/cli-agent-benchmark && git add pyproject.toml && git commit -m "chore: bump to 0.2.0, add author/keywords/classifiers"
 ```
+
+(Note: the tag itself is not a commit, so the `git commit` in Step 5 doesn't include the tag. The tag was created in Step 4 on top of the pyproject change.)
 
 ---
 
